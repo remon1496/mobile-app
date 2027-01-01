@@ -285,6 +285,10 @@ private fun BarWithDrawerLayout(
                 .only(WindowInsetsSides.Bottom)
                 .asPaddingValues()
                 .calculateBottomPadding()
+                // The icons may sit partly in that inset. iOS keeps about 34 pt for the home indicator,
+                // which needs much less, so the full inset made the bar taller there than on Android.
+                .minus(BottomInsetOverlap)
+                .coerceAtLeast(0.dp)
 
             content(
                 when {
@@ -672,6 +676,8 @@ private fun RowScope.NavigationBarItem(item: NavigationItem) {
 }
 
 private val IconOnlyItemWidth = 56.dp
+
+private val BottomInsetOverlap = 12.dp
 
 /** A dot on the bottom-end corner of the icon, ringed in the bar colour so it reads over the glyph. */
 @Composable
