@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Done
@@ -55,6 +54,7 @@ import androidx.compose.material3.WideNavigationRailValue
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.rememberWideNavigationRailState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,6 +65,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -113,6 +114,9 @@ fun AdaptiveNavigationBarLayout(
     // The overflow button of the vertical bar, which the nav module has no string resources for.
     moreLabel: String,
     onEdited: ((SidebarEdit) -> Unit)? = null,
+    // The background of the floating bottom bar. Transparent when the content draws a dock behind the bar
+    // (see [LocalBottomBarFrame]). Unspecified uses the see-through background colour.
+    barContainerColor: Color = Color.Unspecified,
     content: @Composable BoxScope.(contentPadding: PaddingValues, drawerOpen: Boolean) -> Unit,
 ) {
     // Keyed on the ids and the flags only: the items get new click lambdas on each recomposition, and a
@@ -148,6 +152,7 @@ fun AdaptiveNavigationBarLayout(
             playbackItems = playbackItems,
             showNavigation = showNavigation,
             navigationBarHeight = navigationBarHeight,
+            barContainerColor = barContainerColor,
             menuLabel = menuLabel,
             moreLabel = moreLabel,
             maxNavigationBarItems = maxNavigationBarItems,
@@ -234,6 +239,7 @@ private fun BarWithDrawerLayout(
     playbackItems: List<PlaybackItem>,
     showNavigation: Boolean,
     navigationBarHeight: Dp,
+    barContainerColor: Color,
     menuLabel: String,
     moreLabel: String,
     maxNavigationBarItems: Int,
@@ -294,17 +300,24 @@ private fun BarWithDrawerLayout(
                 .minus(BottomInsetOverlap)
                 .coerceAtLeast(0.dp)
             // The bar floats: it keeps a margin to the bottom edge, also without a system inset.
-            val barBottomMargin = max(bottomInset, FloatingBarMargin)
+            val barBottomMargin = max(bottomInset, BarBottomMinMargin)
+            val barFrame = BottomBarFrame(
+                height = navigationBarHeight,
+                bottomMargin = barBottomMargin,
+                sideMargin = BarSideMargin,
+            ).takeIf { showNavigation && verticalBarArea == null }
 
-            content(
-                when {
-                    // An expanded player keeps its background under the strip and insets its content.
-                    !showNavigation -> PaddingValues()
-                    verticalBarArea != null -> PaddingValues(end = verticalBarArea.trailingInset)
-                    else -> PaddingValues(bottom = navigationBarHeight + barBottomMargin)
-                },
-                drawerIsOpeningOrOpen,
-            )
+            CompositionLocalProvider(LocalBottomBarFrame provides barFrame) {
+                content(
+                    when {
+                        // An expanded player keeps its background under the strip and insets its content.
+                        !showNavigation -> PaddingValues()
+                        verticalBarArea != null -> PaddingValues(end = verticalBarArea.trailingInset)
+                        else -> PaddingValues(bottom = navigationBarHeight + barBottomMargin)
+                    },
+                    drawerIsOpeningOrOpen,
+                )
+            }
 
             val menuItem = NavigationItem(
                 selected = false,
@@ -345,32 +358,37 @@ private fun BarWithDrawerLayout(
                     moreLabel = moreLabel,
                 )
             } else if (showNavigation) {
-                // The bar floats like the web app's: a rounded, see-through card with the margin and the
-                // corners of the collapsed player above it, so the two read as one block. The NavigationBar
+                // The bar floats like the web app's: a rounded card at the bottom. Its background is see-through,
+                // or transparent when the content draws one dock behind the bar and the player. The NavigationBar
                 // inside is transparent, with an explicit height (M3's intrinsic min is ~80dp) and zeroed
                 // windowInsets, because the card already keeps clear of the system bar.
+                val cardColor = barContainerColor.takeOrElse {
+                    MaterialTheme.colorScheme.background.copy(alpha = BottomBarAlpha)
+                }
                 Box(
                     modifier = Modifier.align(Alignment.BottomCenter)
                         .fillMaxWidth()
-                        .padding(start = FloatingBarMargin, end = FloatingBarMargin, bottom = barBottomMargin)
+                        .padding(start = BarSideMargin, end = BarSideMargin, bottom = barBottomMargin)
                         .height(navigationBarHeight)
-                        .clip(RoundedCornerShape(FloatingBarCorner))
-                        .background(MaterialTheme.colorScheme.background.copy(alpha = BottomBarAlpha)),
+                        .clip(BottomBarDockShape)
+                        .background(cardColor),
                 ) {
                     NavigationBar(
                         modifier = Modifier
                             .align(Alignment.TopCenter)
                             .height(navigationBarHeight)
-                            // The icon-only slots start at the card edge, so the bar keeps a margin.
-                            .padding(horizontal = BottomBarSidePadding)
                             .testTag(NavigationBarSemantics.TAG),
                         containerColor = Color.Transparent,
                         windowInsets = WindowInsets(0, 0, 0, 0),
                     ) {
                         bottomBarItems.forEach { item ->
                             // An item without a label takes a fixed narrow slot, and the items with a label
-                            // share the rest of the width.
-                            val slot = if (item.showLabelInBar) Modifier.weight(1f) else Modifier.width(IconOnlyItemWidth)
+                            // share the rest of the width. The player name gets the larger share.
+                            val slot = when {
+                                !item.showLabelInBar -> Modifier.width(IconOnlyItemWidth)
+                                item === trailingItem -> Modifier.weight(TrailingItemWeight)
+                                else -> Modifier.weight(1f)
+                            }
                             Row(modifier = slot.fillMaxHeight()) {
                                 NavigationBarItem(item)
                             }
@@ -697,11 +715,13 @@ private val IconOnlyItemWidth = 64.dp
 
 private val BottomInsetOverlap = 12.dp
 
-private val BottomBarSidePadding = 8.dp
+// The collapsed player card keeps 8 dp to the sides, so the bar (and the dock behind the player) sits one
+// 4 dp rim outside it, like the web frontend.
+private val BarSideMargin = 4.dp
+private val BarBottomMinMargin = 8.dp
 
-// The margin and the corner radius of the collapsed player (FloatingBar), so the player and the bar match.
-private val FloatingBarMargin = 8.dp
-private val FloatingBarCorner = 16.dp
+// The player name is often long and Discover is short, so the player name takes 1.5 parts of the width.
+private const val TrailingItemWeight = 1.5f
 
 private val IconOnlyIconSize = 28.dp
 

@@ -34,8 +34,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import io.music_assistant.client.nav.BottomBarDockShape
+import io.music_assistant.client.nav.BottomBarFrame
 
 @Composable
 fun FloatingBar(
@@ -88,11 +90,14 @@ fun FloatingBar(
 @Composable
 fun FloatingBarLayout(
     modifier: Modifier = Modifier,
-    // Height of the see-through navigation bar below. The content runs behind it, and the floating bar sits above it.
-    bottomBarHeight: Dp = 0.dp,
+    // The floating bottom bar below, or null. The content runs behind it, the floating bar sits above it, and one
+    // dock surface lies behind both, so the player and the bar read as one element, like in the web frontend.
+    bottomBar: BottomBarFrame? = null,
     floatingBar: @Composable () -> Unit,
     content: @Composable (PaddingValues) -> Unit = {},
 ) {
+    val bottomBarHeight = bottomBar?.coveredHeight ?: 0.dp
+    val dockColor = MaterialTheme.colorScheme.background.copy(alpha = DockAlpha)
     SubcomposeLayout(modifier = modifier.fillMaxSize()) { constraints ->
         val looseConstraints = constraints.copy(minWidth = 0, minHeight = 0)
 
@@ -117,8 +122,23 @@ fun FloatingBarLayout(
 
         val layoutWidth = constraints.maxWidth
         val layoutHeight = constraints.maxHeight
+
+        // The dock reaches from one rim above the player card (the card keeps 8 dp inside the floating bar) down
+        // to the bottom of the bar card. Without a player it is just the bar card.
+        val dockPlaceable = bottomBar?.let { frame ->
+            val dockHeight = frame.height.roundToPx() +
+                (floatingBarPlaceable.height - DockRim.roundToPx()).coerceAtLeast(0)
+            val dockWidth = (layoutWidth - 2 * frame.sideMargin.roundToPx()).coerceAtLeast(0)
+            subcompose("dock") { Box(Modifier.background(dockColor, BottomBarDockShape)) }
+                .first()
+                .measure(Constraints.fixed(dockWidth, dockHeight))
+        }
+        val dockX = bottomBar?.sideMargin?.roundToPx() ?: 0
+        val dockBottom = layoutHeight - (bottomBar?.bottomMargin?.roundToPx() ?: 0)
+
         layout(layoutWidth, layoutHeight) {
             contentPlaceable.place(0, 0)
+            dockPlaceable?.let { it.place(dockX, dockBottom - it.height) }
             floatingBarPlaceable.place(0, layoutHeight - bottomBarHeight.roundToPx() - floatingBarPlaceable.height)
         }
     }
@@ -148,6 +168,10 @@ private fun FloatingBarShadow(modifier: Modifier) {
 
 // Like the web scrim, the wash reaches a bit above the player, so it fades out above the bar, not across it.
 private val WashFadeHeight = 20.dp
+
+// The dock shows this far around the player card, and its tint is the one of the web bar: the background at 70%.
+private val DockRim = 4.dp
+private const val DockAlpha = 0.7f
 private const val WashAlpha = 0.8f
 private const val WashMidFraction = 0.55f
 

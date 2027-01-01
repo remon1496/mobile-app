@@ -38,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -72,6 +73,7 @@ import io.music_assistant.client.input.VolumeButtonService
 import io.music_assistant.client.input.VolumeKeyRefusal
 import io.music_assistant.client.nav.AdaptiveNavigationBarLayout
 import io.music_assistant.client.nav.BackHandler
+import io.music_assistant.client.nav.LocalBottomBarFrame
 import io.music_assistant.client.nav.MultiBackStack
 import io.music_assistant.client.nav.NavigationItem
 import io.music_assistant.client.nav.NoSequentialDuplicatesBackstackAdder
@@ -525,6 +527,8 @@ fun MainNavigationRoot(
             menuLabel = stringResource(Res.string.nav_menu),
             moreLabel = stringResource(Res.string.cd_more),
             onEdited = libraryCategoriesViewModel::onSidebarEdited,
+            // FloatingBarLayout draws one dock behind the bar and the collapsed player.
+            barContainerColor = Color.Transparent,
             content = { scaffoldContentPadding, drawerOpen ->
                 val layoutDirection = LocalLayoutDirection.current
                 FloatingBarLayout(
@@ -537,7 +541,7 @@ fun MainNavigationRoot(
                             end = scaffoldContentPadding.calculateEndPadding(layoutDirection),
                         )
                         .consumeWindowInsets(scaffoldContentPadding),
-                    bottomBarHeight = scaffoldContentPadding.calculateBottomPadding(),
+                    bottomBar = LocalBottomBarFrame.current,
                     floatingBar = {
                         // The bar is bottom-anchored, so shrinking towards its top slides it down
                         // while the content padding follows the animated height.
