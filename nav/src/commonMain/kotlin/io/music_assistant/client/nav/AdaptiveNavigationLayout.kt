@@ -355,7 +355,7 @@ private fun BarWithDrawerLayout(
                         .padding(start = FloatingBarMargin, end = FloatingBarMargin, bottom = barBottomMargin)
                         .height(navigationBarHeight)
                         .clip(RoundedCornerShape(FloatingBarCorner))
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = BottomBarAlpha)),
+                        .background(MaterialTheme.colorScheme.background.copy(alpha = BottomBarAlpha)),
                 ) {
                     NavigationBar(
                         modifier = Modifier
@@ -692,7 +692,8 @@ private fun BarLabel(item: NavigationItem) {
     }
 }
 
-private val IconOnlyItemWidth = 56.dp
+// As wide as the M3 selection pill (64 dp), so a selected Search is not cut off by the rounded card.
+private val IconOnlyItemWidth = 64.dp
 
 private val BottomInsetOverlap = 12.dp
 
@@ -704,8 +705,8 @@ private val FloatingBarCorner = 16.dp
 
 private val IconOnlyIconSize = 28.dp
 
-/** The content scrolls behind the bottom bar, so the bar lets some of it show through. */
-private const val BottomBarAlpha = 0.85f
+/** The tint of the web frontend's bar (`BottomNavigation.vue`): the background colour at 70%, over the wash. */
+private const val BottomBarAlpha = 0.7f
 
 /** A dot on the bottom-end corner of the icon, ringed in the bar colour so it reads over the glyph. */
 @Composable

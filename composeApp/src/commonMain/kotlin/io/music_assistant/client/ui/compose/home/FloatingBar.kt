@@ -109,7 +109,7 @@ fun FloatingBarLayout(
                 FloatingBarShadow(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
-                        .height(coveredHeight),
+                        .height(coveredHeight + WashFadeHeight),
                 )
             }
         }
@@ -124,21 +124,32 @@ fun FloatingBarLayout(
     }
 }
 
+/**
+ * The wash behind the player and the bottom bar, after the scrim of the web frontend (`Footer.vue`). The web
+ * blurs what scrolls under the bars. Compose has no cross-platform backdrop blur, so this tints with the
+ * background colour instead, with the same ramp: full from the bottom to 35%, 55% at 65%, gone at the top.
+ */
 @Composable
 private fun FloatingBarShadow(modifier: Modifier) {
+    val wash = MaterialTheme.colorScheme.background.copy(alpha = WashAlpha)
     Box(
         modifier = modifier
             .fillMaxWidth()
             .background(
                 Brush.verticalGradient(
-                    listOf(
-                        Color.Transparent,
-                        Color.Black.copy(alpha = 0.6f),
-                    ),
+                    0f to Color.Transparent,
+                    0.35f to wash.copy(alpha = WashAlpha * WashMidFraction),
+                    0.65f to wash,
+                    1f to wash,
                 ),
             ),
     )
 }
+
+// Like the web scrim, the wash reaches a bit above the player, so it fades out above the bar, not across it.
+private val WashFadeHeight = 20.dp
+private const val WashAlpha = 0.8f
+private const val WashMidFraction = 0.55f
 
 object FloatingBarSemantics {
     const val TAG = "FloatingBar"
