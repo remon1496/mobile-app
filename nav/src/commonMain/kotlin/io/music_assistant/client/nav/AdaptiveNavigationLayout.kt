@@ -351,7 +351,7 @@ private fun BarWithDrawerLayout(
                     modifier = Modifier.align(Alignment.BottomCenter)
                         .fillMaxWidth()
                         .height(navigationBarHeight + bottomInset)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = BottomBarAlpha)),
                 ) {
                     NavigationBar(
                         modifier = Modifier
@@ -658,24 +658,34 @@ private fun RowScope.NavigationBarItem(item: NavigationItem) {
         onClick = item.onClick,
         icon = {
             Box {
-                Icon(item.icon, contentDescription = null)
+                Icon(
+                    item.icon,
+                    contentDescription = null,
+                    modifier = if (item.showLabelInBar) Modifier else Modifier.size(IconOnlyIconSize),
+                )
                 item.badgeColor?.let { StatusBadge(it) }
             }
         },
-        label = {
-            when {
-                // An empty line of the same height keeps the icon on the line of the other icons.
-                !item.showLabelInBar -> Text("", maxLines = 1)
-                item.marqueeLabel -> ScrollingBarLabel(item.label, modifier = Modifier.padding(horizontal = 4.dp))
-                else -> Text(
-                    item.label,
-                    maxLines = 1,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
+        // An item without a label gets a bigger icon, centered in the height of the bar.
+        label = if (item.showLabelInBar) {
+            { BarLabel(item) }
+        } else {
+            null
         },
     )
+}
+
+@Composable
+private fun BarLabel(item: NavigationItem) {
+    when {
+        item.marqueeLabel -> ScrollingBarLabel(item.label, modifier = Modifier.padding(horizontal = 4.dp))
+        else -> Text(
+            item.label,
+            maxLines = 1,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
 }
 
 private val IconOnlyItemWidth = 56.dp
@@ -683,6 +693,11 @@ private val IconOnlyItemWidth = 56.dp
 private val BottomInsetOverlap = 12.dp
 
 private val BottomBarSidePadding = 8.dp
+
+private val IconOnlyIconSize = 28.dp
+
+/** The content scrolls behind the bottom bar, so the bar lets some of it show through. */
+private const val BottomBarAlpha = 0.85f
 
 /** A dot on the bottom-end corner of the icon, ringed in the bar colour so it reads over the glyph. */
 @Composable

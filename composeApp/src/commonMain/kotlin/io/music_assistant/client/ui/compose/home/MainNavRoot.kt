@@ -11,6 +11,8 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -36,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -523,11 +526,18 @@ fun MainNavigationRoot(
             moreLabel = stringResource(Res.string.cd_more),
             onEdited = libraryCategoriesViewModel::onSidebarEdited,
             content = { scaffoldContentPadding, drawerOpen ->
+                val layoutDirection = LocalLayoutDirection.current
                 FloatingBarLayout(
                     // The bar layout pads past the system navigation bar, so the floating bar adds no inset there.
+                    // The bottom bar is see-through, so the content runs behind it instead of stopping above it.
                     modifier = Modifier
-                        .padding(scaffoldContentPadding)
+                        .padding(
+                            start = scaffoldContentPadding.calculateStartPadding(layoutDirection),
+                            top = scaffoldContentPadding.calculateTopPadding(),
+                            end = scaffoldContentPadding.calculateEndPadding(layoutDirection),
+                        )
                         .consumeWindowInsets(scaffoldContentPadding),
+                    bottomBarHeight = scaffoldContentPadding.calculateBottomPadding(),
                     floatingBar = {
                         // The bar is bottom-anchored, so shrinking towards its top slides it down
                         // while the content padding follows the animated height.

@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -87,6 +88,8 @@ fun FloatingBar(
 @Composable
 fun FloatingBarLayout(
     modifier: Modifier = Modifier,
+    // Height of the see-through navigation bar below. The content runs behind it, and the floating bar sits above it.
+    bottomBarHeight: Dp = 0.dp,
     floatingBar: @Composable () -> Unit,
     content: @Composable (PaddingValues) -> Unit = {},
 ) {
@@ -100,13 +103,13 @@ fun FloatingBarLayout(
 
         val contentSubcompose = subcompose("content") {
             Box(modifier = Modifier.fillMaxSize()) {
-                val floatingBarHeightDp = floatingBarPlaceable.height.toDp()
-                content(PaddingValues(bottom = floatingBarHeightDp))
+                val coveredHeight = floatingBarPlaceable.height.toDp() + bottomBarHeight
+                content(PaddingValues(bottom = coveredHeight))
 
                 FloatingBarShadow(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
-                        .height(floatingBarHeightDp),
+                        .height(coveredHeight),
                 )
             }
         }
@@ -116,7 +119,7 @@ fun FloatingBarLayout(
         val layoutHeight = constraints.maxHeight
         layout(layoutWidth, layoutHeight) {
             contentPlaceable.place(0, 0)
-            floatingBarPlaceable.place(0, layoutHeight - floatingBarPlaceable.height)
+            floatingBarPlaceable.place(0, layoutHeight - bottomBarHeight.roundToPx() - floatingBarPlaceable.height)
         }
     }
 }
