@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Done
@@ -61,6 +62,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -77,6 +79,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
 import androidx.navigation3.runtime.NavKey
 import androidx.window.core.layout.WindowSizeClass
 import compose.icons.TablerIcons
@@ -290,13 +293,15 @@ private fun BarWithDrawerLayout(
                 // which needs much less, so the full inset made the bar taller there than on Android.
                 .minus(BottomInsetOverlap)
                 .coerceAtLeast(0.dp)
+            // The bar floats: it keeps a margin to the bottom edge, also without a system inset.
+            val barBottomMargin = max(bottomInset, FloatingBarMargin)
 
             content(
                 when {
                     // An expanded player keeps its background under the strip and insets its content.
                     !showNavigation -> PaddingValues()
                     verticalBarArea != null -> PaddingValues(end = verticalBarArea.trailingInset)
-                    else -> PaddingValues(bottom = navigationBarHeight + bottomInset)
+                    else -> PaddingValues(bottom = navigationBarHeight + barBottomMargin)
                 },
                 drawerIsOpeningOrOpen,
             )
@@ -340,24 +345,23 @@ private fun BarWithDrawerLayout(
                     moreLabel = moreLabel,
                 )
             } else if (showNavigation) {
-                // Two concerns are split so icon placement doesn't depend on M3's inset handling:
-                //  - the wrapper Box (navigationBarHeight + bottomInset tall) paints the bar background
-                //    down behind the system nav / home indicator, so no white bleeds through edge-to-edge;
-                //  - the transparent NavigationBar is pinned to the top at exactly navigationBarHeight
-                //    (M3's intrinsic min is ~80dp, so the explicit height is required to go smaller), with
-                //    zeroed windowInsets so its icons stay centered in that height instead of being pushed
-                //    up over a lopsided empty band (which showed as an iOS gap / Android 3-button crimp).
+                // The bar floats like the web app's: a rounded, see-through card with the margin and the
+                // corners of the collapsed player above it, so the two read as one block. The NavigationBar
+                // inside is transparent, with an explicit height (M3's intrinsic min is ~80dp) and zeroed
+                // windowInsets, because the card already keeps clear of the system bar.
                 Box(
                     modifier = Modifier.align(Alignment.BottomCenter)
                         .fillMaxWidth()
-                        .height(navigationBarHeight + bottomInset)
+                        .padding(start = FloatingBarMargin, end = FloatingBarMargin, bottom = barBottomMargin)
+                        .height(navigationBarHeight)
+                        .clip(RoundedCornerShape(FloatingBarCorner))
                         .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = BottomBarAlpha)),
                 ) {
                     NavigationBar(
                         modifier = Modifier
                             .align(Alignment.TopCenter)
                             .height(navigationBarHeight)
-                            // The icon-only slots start at the screen edge, so the bar keeps a margin.
+                            // The icon-only slots start at the card edge, so the bar keeps a margin.
                             .padding(horizontal = BottomBarSidePadding)
                             .testTag(NavigationBarSemantics.TAG),
                         containerColor = Color.Transparent,
@@ -693,6 +697,10 @@ private val IconOnlyItemWidth = 56.dp
 private val BottomInsetOverlap = 12.dp
 
 private val BottomBarSidePadding = 8.dp
+
+// The margin and the corner radius of the collapsed player (FloatingBar), so the player and the bar match.
+private val FloatingBarMargin = 8.dp
+private val FloatingBarCorner = 16.dp
 
 private val IconOnlyIconSize = 28.dp
 
