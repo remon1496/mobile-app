@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -43,7 +44,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Surface
@@ -76,6 +76,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
@@ -359,9 +360,9 @@ private fun BarWithDrawerLayout(
                 )
             } else if (showNavigation) {
                 // The bar floats like the web app's: a rounded card at the bottom. Its background is see-through,
-                // or transparent when the content draws one dock behind the bar and the player. The NavigationBar
-                // inside is transparent, with an explicit height (M3's intrinsic min is ~80dp) and zeroed
-                // windowInsets, because the card already keeps clear of the system bar.
+                // or transparent when the content draws one dock behind the bar and the player. The items sit in a
+                // plain Row instead of an M3 NavigationBar, because that bar puts 8 dp between the items, which the
+                // player name needs. The labels keep their own side padding, so two texts never touch.
                 val cardColor = barContainerColor.takeOrElse {
                     MaterialTheme.colorScheme.background.copy(alpha = BottomBarAlpha)
                 }
@@ -373,22 +374,19 @@ private fun BarWithDrawerLayout(
                         .clip(BottomBarDockShape)
                         .background(cardColor),
                 ) {
-                    NavigationBar(
+                    Row(
                         modifier = Modifier
                             .align(Alignment.TopCenter)
+                            .fillMaxWidth()
                             .height(navigationBarHeight)
+                            .selectableGroup()
                             .testTag(NavigationBarSemantics.TAG),
-                        containerColor = Color.Transparent,
-                        windowInsets = WindowInsets(0, 0, 0, 0),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         bottomBarItems.forEach { item ->
                             // An item without a label takes a fixed narrow slot, and the items with a label
-                            // share the rest of the width. The player name gets the larger share.
-                            val slot = when {
-                                !item.showLabelInBar -> Modifier.width(IconOnlyItemWidth)
-                                item === trailingItem -> Modifier.weight(TrailingItemWeight)
-                                else -> Modifier.weight(1f)
-                            }
+                            // share the rest of the width equally, so their icons stay evenly spaced.
+                            val slot = if (item.showLabelInBar) Modifier.weight(1f) else Modifier.width(IconOnlyItemWidth)
                             Row(modifier = slot.fillMaxHeight()) {
                                 NavigationBarItem(item)
                             }
@@ -700,12 +698,13 @@ private fun RowScope.NavigationBarItem(item: NavigationItem) {
 @Composable
 private fun BarLabel(item: NavigationItem) {
     when {
-        item.marqueeLabel -> ScrollingBarLabel(item.label, modifier = Modifier.padding(horizontal = 4.dp))
+        item.marqueeLabel -> ScrollingBarLabel(item.label, modifier = Modifier.padding(horizontal = LabelSidePadding))
         else -> Text(
             item.label,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = LabelSidePadding),
         )
     }
 }
@@ -720,10 +719,10 @@ private val BottomInsetOverlap = 12.dp
 private val BarSideMargin = 4.dp
 private val BarBottomMinMargin = 8.dp
 
-// The player name is often long and Discover is short, so the player name takes 1.5 parts of the width.
-private const val TrailingItemWeight = 1.5f
-
 private val IconOnlyIconSize = 28.dp
+
+// Each label keeps this space to its slot edges, so two labels are always at least twice this apart.
+private val LabelSidePadding = 4.dp
 
 /** The tint of the web frontend's bar (`BottomNavigation.vue`): the background colour at 70%, over the wash. */
 private const val BottomBarAlpha = 0.7f
