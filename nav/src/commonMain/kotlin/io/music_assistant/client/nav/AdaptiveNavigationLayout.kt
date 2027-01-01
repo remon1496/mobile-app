@@ -357,6 +357,8 @@ private fun BarWithDrawerLayout(
                         modifier = Modifier
                             .align(Alignment.TopCenter)
                             .height(navigationBarHeight)
+                            // The icon-only slots start at the screen edge, so the bar keeps a margin.
+                            .padding(horizontal = BottomBarSidePadding)
                             .testTag(NavigationBarSemantics.TAG),
                         containerColor = Color.Transparent,
                         windowInsets = WindowInsets(0, 0, 0, 0),
@@ -679,6 +681,8 @@ private fun RowScope.NavigationBarItem(item: NavigationItem) {
 private val IconOnlyItemWidth = 56.dp
 
 private val BottomInsetOverlap = 12.dp
+
+private val BottomBarSidePadding = 8.dp
 
 /** A dot on the bottom-end corner of the icon, ringed in the bar colour so it reads over the glyph. */
 @Composable
