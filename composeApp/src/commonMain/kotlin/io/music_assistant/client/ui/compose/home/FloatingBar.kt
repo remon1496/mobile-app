@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import io.music_assistant.client.nav.BottomBarDockShape
 import io.music_assistant.client.nav.BottomBarFrame
+import io.music_assistant.client.nav.LocalBottomBarFrame
 
 @Composable
 fun FloatingBar(
@@ -47,7 +48,17 @@ fun FloatingBar(
 ) {
     val clip by animateDpAsState(if (expanded) 0.dp else 16.dp)
     val padding by animateDpAsState(if (expanded) 0.dp else 8.dp)
-    val paddingValues = PaddingValues(padding)
+    // On the dock behind the floating bottom bar, the card keeps only one rim to the bar below it, the same as
+    // the dock shows above and beside it. Elsewhere (wide layout, vertical bar) it keeps its full padding.
+    val docked = LocalBottomBarFrame.current != null
+    val bottomPadding by animateDpAsState(
+        when {
+            expanded -> 0.dp
+            docked -> DockRim
+            else -> 8.dp
+        },
+    )
+    val paddingValues = PaddingValues(start = padding, top = padding, end = padding, bottom = bottomPadding)
 
     Surface(
         modifier = Modifier
