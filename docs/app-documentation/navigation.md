@@ -4,14 +4,14 @@ The app has a bottom bar and a side menu. Use them to go to the screens of the a
 
 ## The bottom bar
 
-On a phone, the bottom bar has these buttons:
+On a phone, the bottom bar has these buttons, from left to right:
 
 | Button | Description |
 |---|---|
-| **Menu** | Opens the side menu. |
+| **Menu** (icon only) | Opens the side menu. |
 | **Discover** | Opens the [Discover](home.md) page. |
-| **Search** | Opens the [Search](global-search.md) page. |
-| Selected player | Shows the name of the selected player. Tap it to select a different player. |
+| Selected player | Shows the name of the selected player. Tap it to select a different player. A name that is too long ends with "…" and scrolls from time to time to show the rest. |
+| **Search** (icon only) | Opens the [Search](global-search.md) page. |
 
 Tap **Discover** or **Search** again to go back to the top of that page.
 

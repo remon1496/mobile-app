@@ -1,7 +1,6 @@
 package io.music_assistant.client.nav
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -85,7 +84,6 @@ import io.music_assistant.client.ui.utils.LocalDeviceChrome
 import io.music_assistant.client.ui.utils.VerticalBarArea
 import io.music_assistant.client.ui.utils.WindowClass
 import io.music_assistant.client.ui.utils.copy
-import io.music_assistant.client.ui.utils.fadingEdges
 import io.music_assistant.client.ui.utils.menuHeightBound
 import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableColumn
@@ -305,6 +303,7 @@ private fun BarWithDrawerLayout(
                 },
                 icon = Icons.Default.Menu,
                 label = menuLabel,
+                showLabelInBar = false,
             )
             val barItems = buildList {
                 add(menuItem)
@@ -312,6 +311,17 @@ private fun BarWithDrawerLayout(
                 if (trailingItem != null) {
                     add(trailingItem)
                 }
+            }
+            // The bottom bar puts the trailing item (the player) right after the first item (Discover),
+            // so the items with a label sit side by side in the middle.
+            val bottomBarItems = buildList {
+                add(menuItem)
+                val navItems = sections.first().items.take(maxNavigationBarItems)
+                addAll(navItems.take(1))
+                if (trailingItem != null) {
+                    add(trailingItem)
+                }
+                addAll(navItems.drop(1))
             }
 
             if (verticalBarArea != null) {
@@ -346,8 +356,13 @@ private fun BarWithDrawerLayout(
                         containerColor = Color.Transparent,
                         windowInsets = WindowInsets(0, 0, 0, 0),
                     ) {
-                        barItems.forEach {
-                            NavigationBarItem(it)
+                        bottomBarItems.forEach { item ->
+                            // An item without a label takes a fixed narrow slot, and the items with a label
+                            // share the rest of the width.
+                            val slot = if (item.showLabelInBar) Modifier.weight(1f) else Modifier.width(IconOnlyItemWidth)
+                            Row(modifier = slot.fillMaxHeight()) {
+                                NavigationBarItem(item)
+                            }
                         }
                     }
                 }
@@ -640,26 +655,26 @@ private fun RowScope.NavigationBarItem(item: NavigationItem) {
                 item.badgeColor?.let { StatusBadge(it) }
             }
         },
-        label = {
-            val modifier = if (item.marqueeLabel) {
-                Modifier
-                    .padding(horizontal = 4.dp)
-                    .fillMaxWidth()
-                    .fadingEdges(4.dp)
-                    .basicMarquee()
-            } else {
-                Modifier
+        label = if (item.showLabelInBar) {
+            {
+                if (item.marqueeLabel) {
+                    ScrollingBarLabel(item.label, modifier = Modifier.padding(horizontal = 4.dp))
+                } else {
+                    Text(
+                        item.label,
+                        maxLines = 1,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
-
-            Text(
-                item.label,
-                maxLines = 1,
-                textAlign = TextAlign.Center,
-                modifier = modifier.fillMaxWidth(),
-            )
+        } else {
+            null
         },
     )
 }
+
+private val IconOnlyItemWidth = 56.dp
 
 /** A dot on the bottom-end corner of the icon, ringed in the bar colour so it reads over the glyph. */
 @Composable
@@ -691,6 +706,8 @@ data class NavigationItem(
     /** Colour of the status dot on the icon, or null for no dot. Shown in the bottom bar only. */
     val badgeColor: Color? = null,
     val marqueeLabel: Boolean = false,
+    /** False shows the icon only in the bottom bar, in a narrow slot. The [label] still names the item. */
+    val showLabelInBar: Boolean = true,
     val enabled: Boolean = true,
     val editable: Boolean = false,
     val id: String = label,

@@ -671,7 +671,7 @@ private fun navigationItems(
                 icon = Icons.Default.Search,
                 label = stringResource(Res.string.nav_search),
                 screenState = searchScreenState.value,
-            ),
+            ).copy(showLabelInBar = false),
         ) + browse,
     )
 
