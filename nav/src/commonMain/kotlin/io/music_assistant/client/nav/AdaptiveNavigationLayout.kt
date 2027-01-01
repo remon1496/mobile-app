@@ -655,21 +655,18 @@ private fun RowScope.NavigationBarItem(item: NavigationItem) {
                 item.badgeColor?.let { StatusBadge(it) }
             }
         },
-        label = if (item.showLabelInBar) {
-            {
-                if (item.marqueeLabel) {
-                    ScrollingBarLabel(item.label, modifier = Modifier.padding(horizontal = 4.dp))
-                } else {
-                    Text(
-                        item.label,
-                        maxLines = 1,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
+        label = {
+            when {
+                // An empty line of the same height keeps the icon on the line of the other icons.
+                !item.showLabelInBar -> Text("", maxLines = 1)
+                item.marqueeLabel -> ScrollingBarLabel(item.label, modifier = Modifier.padding(horizontal = 4.dp))
+                else -> Text(
+                    item.label,
+                    maxLines = 1,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
-        } else {
-            null
         },
     )
 }
