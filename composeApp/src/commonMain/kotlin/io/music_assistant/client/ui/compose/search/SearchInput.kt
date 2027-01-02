@@ -25,6 +25,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import musicassistantclient.composeapp.generated.resources.Res
@@ -40,6 +41,9 @@ import org.jetbrains.compose.resources.stringResource
  * input can be composed again during one visit, for example on a rotation that swaps the navigation layout,
  * must hold [autoFocus] above that swap and set it to false on [onAutoFocusHandled]. Otherwise the keyboard
  * that the user closed opens again.
+ *
+ * Each new value of [focusRequests] above 0 focuses the input and opens the keyboard, also when the input
+ * kept the focus after the user closed the keyboard.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -52,8 +56,16 @@ fun SearchInput(
     placeholder: String,
     autoFocus: Boolean = true,
     onAutoFocusHandled: () -> Unit = {},
+    focusRequests: Int = 0,
 ) {
     val focusRequester = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(focusRequests) {
+        if (focusRequests > 0) {
+            focusRequester.requestFocus()
+            keyboard?.show()
+        }
+    }
     LaunchedEffect(Unit) {
         if (autoFocus) {
             if (query.isEmpty()) {

@@ -305,11 +305,11 @@ fun MainNavigationRoot(
     val homeScreenState = remember { mutableStateOf<HomeScreenState?>(null) }
     val searchScreenState = remember { mutableStateOf<SearchScreenState?>(null) }
 
-    // True until the search input handles its initial focus, once for each visit to the Search page. It is
-    // held here because a rotation can swap the navigation layout, which composes the screen again.
     // The screen on top of the visible back stack. The menu highlights its entry, and Search is active only here.
     val topScreen = backStacks[multiBackStack.currentBackStack].lastOrNull()
     val searchOnTop = topScreen == MainNav.Search
+    // True until the search input handles its initial focus, once for each visit to the Search page. It is
+    // held here because a rotation can swap the navigation layout, which composes the screen again.
     val searchAutoFocus = rememberSaveable(searchOnTop) { mutableStateOf(true) }
 
     val viewingRemote = data?.selectedPlayer?.isLocal == false

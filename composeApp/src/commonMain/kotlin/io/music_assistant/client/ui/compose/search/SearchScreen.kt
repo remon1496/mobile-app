@@ -24,6 +24,7 @@ import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -128,6 +129,7 @@ fun SearchScreen(
                 onFiltersChanged = searchViewModel::onFiltersChanged,
                 autoFocus = autoFocus,
                 onAutoFocusHandled = onAutoFocusHandled,
+                focusRequests = state.focusRequests,
             )
         },
         topAppBarState = state.topAppBarState,
@@ -175,6 +177,7 @@ private fun SearchTopBar(
     onFiltersChanged: (List<MediaType>, Boolean, List<String>?) -> Unit,
     autoFocus: Boolean,
     onAutoFocusHandled: () -> Unit,
+    focusRequests: Int,
 ) {
     TopAppBar(
         title = {
@@ -185,6 +188,7 @@ private fun SearchTopBar(
                 placeholder = stringResource(Res.string.search_query_label),
                 autoFocus = autoFocus,
                 onAutoFocusHandled = onAutoFocusHandled,
+                focusRequests = focusRequests,
             )
         },
         actions = {
@@ -498,7 +502,12 @@ class SearchScreenState(
     val lazyListState: LazyListState,
     val coroutineScope: CoroutineScope,
 ) : ScreenState {
+    /** Counts the taps on Search while the Search page is on top. Each tap opens the keyboard again. */
+    var focusRequests by mutableIntStateOf(0)
+        private set
+
     override fun reset() {
+        focusRequests++
         topAppBarState.heightOffset = 0f
         coroutineScope.launch {
             lazyListState.animateScrollToItem(0)
