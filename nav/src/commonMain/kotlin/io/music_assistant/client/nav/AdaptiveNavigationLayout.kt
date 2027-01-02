@@ -87,6 +87,7 @@ import androidx.window.core.layout.WindowSizeClass
 import compose.icons.TablerIcons
 import compose.icons.tablericons.GripVertical
 import io.music_assistant.client.ui.utils.LocalDeviceChrome
+import io.music_assistant.client.ui.utils.ScrollingLabel
 import io.music_assistant.client.ui.utils.VerticalBarArea
 import io.music_assistant.client.ui.utils.WindowClass
 import io.music_assistant.client.ui.utils.copy
@@ -710,7 +711,7 @@ private fun RowScope.BarItemSlot(item: NavigationItem) {
 @Composable
 private fun BarLabel(item: NavigationItem) {
     when {
-        item.marqueeLabel -> ScrollingBarLabel(item.label, modifier = Modifier.padding(horizontal = LabelSidePadding))
+        item.marqueeLabel -> ScrollingLabel(item.label, modifier = Modifier.fillMaxWidth().padding(horizontal = LabelSidePadding))
         else -> Text(
             item.label,
             maxLines = 1,

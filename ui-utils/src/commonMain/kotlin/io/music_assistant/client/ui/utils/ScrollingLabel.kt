@@ -1,11 +1,10 @@
-package io.music_assistant.client.nav
+package io.music_assistant.client.ui.utils
 
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,14 +29,15 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 
 /**
- * A one-line label of the bottom bar that scrolls when it is too long, for example a long player name.
+ * A one-line label that scrolls when it is too long, for example a long player name.
  *
- * A label that fits is centered and never moves. A label that does not fit rests at its start with an
+ * The label is as wide as its text, up to the width it gets. Give it a fill width to center a short label.
+ * A label that fits never moves. A label that does not fit rests at its start with an
  * ellipsis and no fade. From time to time it scrolls to its end and back. Only while it moves do the
  * edges that hide text fade, so a label at rest is always sharp.
  */
 @Composable
-internal fun ScrollingBarLabel(text: String, modifier: Modifier = Modifier) {
+fun ScrollingLabel(text: String, modifier: Modifier = Modifier) {
     val scroll = rememberScrollState()
     val speedPxPerSecond = with(LocalDensity.current) { SCROLL_SPEED_PER_SECOND.toPx() }
     var moving by remember(text) { mutableStateOf(false) }
@@ -58,7 +58,7 @@ internal fun ScrollingBarLabel(text: String, modifier: Modifier = Modifier) {
         }
     }
 
-    Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
         // The scrolling copy also measures the label: maxValue is how far the text overflows.
         Text(
             text,
@@ -76,7 +76,7 @@ internal fun ScrollingBarLabel(text: String, modifier: Modifier = Modifier) {
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Start,
                 // The scrolling copy carries the text for accessibility and tests.
-                modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},
+                modifier = Modifier.matchParentSize().clearAndSetSemantics {},
             )
         }
     }
