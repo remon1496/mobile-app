@@ -667,7 +667,7 @@ private val VerticalBarWidth = 56.dp
 private val DragHandleSize = 20.dp
 
 @Composable
-private fun RowScope.NavigationBarItem(item: NavigationItem) {
+private fun RowScope.NavigationBarItem(item: NavigationItem, showLabel: Boolean = true) {
     NavigationBarItem(
         modifier = Modifier.clearAndSetSemantics {
             role = Role.Tab
@@ -682,13 +682,18 @@ private fun RowScope.NavigationBarItem(item: NavigationItem) {
                 item.badgeColor?.let { StatusBadge(it) }
             }
         },
-        label = { BarLabel(item) },
+        // Without a label, M3 centres the icon in the height of the bar, on the line of the player chip.
+        label = if (showLabel) {
+            { BarLabel(item) }
+        } else {
+            null
+        },
     )
 }
 
 /**
- * A fixed slot of the bottom bar. It is as wide as the selection pill (64 dp) plus one 4 dp rim on each side,
- * so a selected item's pill ends where the player card above it ends, inside the dock.
+ * A fixed slot of the bottom bar for an icon-only item (Menu, Search). It is the selection pill (64 dp) plus
+ * an inset on each side, so the icon sits a bit inwards and a selected pill stays inside the player card edge.
  */
 @Composable
 private fun RowScope.BarItemSlot(item: NavigationItem) {
@@ -698,7 +703,7 @@ private fun RowScope.BarItemSlot(item: NavigationItem) {
             .fillMaxHeight()
             .padding(horizontal = BarItemSlotInset),
     ) {
-        NavigationBarItem(item)
+        NavigationBarItem(item, showLabel = false)
     }
 }
 
@@ -716,7 +721,8 @@ private fun BarLabel(item: NavigationItem) {
     }
 }
 
-private val BarItemSlotInset = 4.dp
+// The bar card sits 4 dp from the screen edge, so the pill starts 16 dp and the icon centre 48 dp from it.
+private val BarItemSlotInset = 12.dp
 private val BarItemSlotWidth = 64.dp + BarItemSlotInset * 2
 
 private val BottomInsetOverlap = 12.dp
