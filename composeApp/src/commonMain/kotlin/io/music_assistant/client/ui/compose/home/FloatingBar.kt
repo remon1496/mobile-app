@@ -48,16 +48,11 @@ fun FloatingBar(
 ) {
     val clip by animateDpAsState(if (expanded) 0.dp else 16.dp)
     val padding by animateDpAsState(if (expanded) 0.dp else 8.dp)
-    // On the dock behind the floating bottom bar, the card keeps only one rim to the bar below it, the same as
-    // the dock shows above and beside it. Elsewhere (wide layout, vertical bar) it keeps its full padding.
+    // On the dock behind the floating bottom bar, the card sits right on the bar below it. The bar centres its
+    // content, so the gap above the player pill is the same as the gap below it. Elsewhere (wide layout, vertical
+    // bar) the card keeps its full padding.
     val docked = LocalBottomBarFrame.current != null
-    val bottomPadding by animateDpAsState(
-        when {
-            expanded -> 0.dp
-            docked -> DockRim
-            else -> 8.dp
-        },
-    )
+    val bottomPadding by animateDpAsState(if (expanded || docked) 0.dp else 8.dp)
     val paddingValues = PaddingValues(start = padding, top = padding, end = padding, bottom = bottomPadding)
 
     Surface(
@@ -180,7 +175,7 @@ private fun FloatingBarShadow(modifier: Modifier) {
 // Like the web scrim, the wash reaches a bit above the player, so it fades out above the bar, not across it.
 private val WashFadeHeight = 20.dp
 
-// The dock shows this far around the player card, and its tint is the one of the web bar: the background at 70%.
+// The dock shows this far above and beside the player card, and its tint is the one of the web bar: the background at 70%.
 private val DockRim = 4.dp
 private const val DockAlpha = 0.7f
 private const val WashAlpha = 0.8f
