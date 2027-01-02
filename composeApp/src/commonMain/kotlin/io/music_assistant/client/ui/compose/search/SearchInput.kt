@@ -18,15 +18,21 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.Preview
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.common_clear
@@ -44,6 +50,8 @@ import org.jetbrains.compose.resources.stringResource
  *
  * Each new value of [focusRequests] above 0 focuses the input and opens the keyboard, also when the input
  * kept the focus after the user closed the keyboard.
+ *
+ * When the input takes the focus, the cursor goes to the end of the text.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -59,6 +67,9 @@ fun SearchInput(
     focusRequests: Int = 0,
 ) {
     val focusRequester = remember { FocusRequester() }
+    // The field keeps its own cursor, so a focus can put the cursor at the end. A query from outside resets it.
+    var field by remember { mutableStateOf(TextFieldValue(query, TextRange(query.length))) }
+    val shown = field.takeIf { it.text == query } ?: TextFieldValue(query, TextRange(query.length))
     val keyboard = LocalSoftwareKeyboardController.current
     LaunchedEffect(focusRequests) {
         if (focusRequests > 0) {
@@ -91,10 +102,16 @@ fun SearchInput(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = SearchBarDefaults.InputFieldHeight)
-            .focusRequester(focusRequester),
+            .focusRequester(focusRequester)
+            .onFocusChanged { focus ->
+                if (focus.isFocused) field = shown.copy(selection = TextRange(shown.text.length))
+            },
         shape = SearchBarDefaults.inputFieldShape,
-        value = query,
-        onValueChange = onQueryChanged,
+        value = shown,
+        onValueChange = { value ->
+            field = value
+            if (value.text != query) onQueryChanged(value.text)
+        },
         placeholder = {
             Text(placeholder, style = textStyle)
         },
