@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -76,7 +75,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -367,17 +365,11 @@ private fun BarWithDrawerLayout(
                 Box(
                     modifier = Modifier.align(Alignment.BottomCenter)
                         .fillMaxWidth()
-                        .padding(bottom = barBottomMargin)
-                        .height(navigationBarHeight),
+                        .padding(start = BarSideMargin, end = BarSideMargin, bottom = barBottomMargin)
+                        .height(navigationBarHeight)
+                        .clip(BottomBarDockShape)
+                        .background(cardColor),
                 ) {
-                    // The card keeps the dock margin, but the items use the full width: Menu and Search sit
-                    // where the collapse and ⋮ buttons of the expanded player sit, centred 24 dp from the edge.
-                    Box(
-                        Modifier
-                            .matchParentSize()
-                            .padding(horizontal = BarSideMargin)
-                            .background(cardColor, BottomBarDockShape),
-                    )
                     Row(
                         modifier = Modifier
                             .align(Alignment.TopCenter)
@@ -388,7 +380,7 @@ private fun BarWithDrawerLayout(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         // Menu and the items take fixed slots, and the player takes the width between them.
-                        BarIconItem(menuItem)
+                        BarItemSlot(menuItem)
                         Box(
                             modifier = Modifier.weight(1f).fillMaxHeight(),
                             contentAlignment = Alignment.Center,
@@ -398,7 +390,7 @@ private fun BarWithDrawerLayout(
                                 trailingItem != null -> Row(Modifier.fillMaxSize()) { NavigationBarItem(trailingItem) }
                             }
                         }
-                        bottomBarNavItems.forEach { BarIconItem(it) }
+                        bottomBarNavItems.forEach { BarItemSlot(it) }
                     }
                 }
             }
@@ -675,7 +667,7 @@ private val VerticalBarWidth = 56.dp
 private val DragHandleSize = 20.dp
 
 @Composable
-private fun RowScope.NavigationBarItem(item: NavigationItem) {
+private fun RowScope.NavigationBarItem(item: NavigationItem, showLabel: Boolean = true) {
     NavigationBarItem(
         modifier = Modifier.clearAndSetSemantics {
             role = Role.Tab
@@ -690,31 +682,28 @@ private fun RowScope.NavigationBarItem(item: NavigationItem) {
                 item.badgeColor?.let { StatusBadge(it) }
             }
         },
-        label = { BarLabel(item) },
+        // Without a label, M3 centres the icon in the height of the bar, on the line of the player chip.
+        label = if (showLabel) {
+            { BarLabel(item) }
+        } else {
+            null
+        },
     )
 }
 
 /**
- * An icon-only item of the bottom bar (Menu, Search): a 48 dp icon button like the collapse and ⋮ buttons of
- * the expanded player. A selected item shows in the primary colour, without the M3 pill, which would stick out
- * past the player card at this position.
+ * A fixed slot of the bottom bar for an icon-only item (Menu, Search). It is the selection pill (64 dp) plus
+ * an inset on each side, so the icon sits a bit inwards and a selected pill stays inside the player card edge.
  */
 @Composable
-private fun BarIconItem(item: NavigationItem) {
-    Box(
+private fun RowScope.BarItemSlot(item: NavigationItem) {
+    Row(
         modifier = Modifier
-            .size(BarIconItemSize)
-            .clip(CircleShape)
-            .selectable(selected = item.selected, onClick = item.onClick, role = Role.Tab)
-            .semantics { contentDescription = item.contentDescription ?: item.label },
-        contentAlignment = Alignment.Center,
+            .width(BarItemSlotWidth)
+            .fillMaxHeight()
+            .padding(horizontal = BarItemSlotInset),
     ) {
-        Icon(
-            item.icon,
-            contentDescription = null,
-            tint = if (item.selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        item.badgeColor?.let { StatusBadge(it) }
+        NavigationBarItem(item, showLabel = false)
     }
 }
 
@@ -732,7 +721,9 @@ private fun BarLabel(item: NavigationItem) {
     }
 }
 
-private val BarIconItemSize = 48.dp
+// The bar card sits 4 dp from the screen edge, so the pill starts 16 dp and the icon centre 48 dp from it.
+private val BarItemSlotInset = 12.dp
+private val BarItemSlotWidth = 64.dp + BarItemSlotInset * 2
 
 private val BottomInsetOverlap = 12.dp
 
