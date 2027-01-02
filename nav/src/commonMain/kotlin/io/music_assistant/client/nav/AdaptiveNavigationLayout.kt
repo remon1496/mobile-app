@@ -105,6 +105,9 @@ fun AdaptiveNavigationBarLayout(
     appName: String,
     sections: List<Section>,
     trailingItem: NavigationItem? = null,
+    // What the bottom bar shows between Menu and its items, for example the player chip. Null shows
+    // [trailingItem] there. The rail and the vertical bar always use [trailingItem].
+    bottomBarCenter: (@Composable () -> Unit)? = null,
     playbackItems: List<PlaybackItem> = emptyList(),
     showNavigation: Boolean = true,
     // The drawer of the narrow layout. The wide layout shows the rail and ignores it.
@@ -150,6 +153,7 @@ fun AdaptiveNavigationBarLayout(
             appName = appName,
             sections = sections,
             trailingItem = trailingItem,
+            bottomBarCenter = bottomBarCenter,
             playbackItems = playbackItems,
             showNavigation = showNavigation,
             navigationBarHeight = navigationBarHeight,
@@ -237,6 +241,7 @@ private fun BarWithDrawerLayout(
     appName: String,
     sections: List<Section>,
     trailingItem: NavigationItem?,
+    bottomBarCenter: (@Composable () -> Unit)?,
     playbackItems: List<PlaybackItem>,
     showNavigation: Boolean,
     navigationBarHeight: Dp,
@@ -327,7 +332,6 @@ private fun BarWithDrawerLayout(
                 },
                 icon = Icons.Default.Menu,
                 label = menuLabel,
-                showLabelInBar = false,
             )
             val barItems = buildList {
                 add(menuItem)
@@ -336,17 +340,9 @@ private fun BarWithDrawerLayout(
                     add(trailingItem)
                 }
             }
-            // The bottom bar puts the trailing item (the player) right after the first item (Discover),
-            // so the items with a label sit side by side in the middle.
-            val bottomBarItems = buildList {
-                add(menuItem)
-                val navItems = sections.first().items.take(maxNavigationBarItems)
-                addAll(navItems.take(1))
-                if (trailingItem != null) {
-                    add(trailingItem)
-                }
-                addAll(navItems.drop(1))
-            }
+            // The bottom bar: Menu, the player in the middle, then the items that also belong in the bar.
+            // Discover stays in the menu only (inBottomBar false).
+            val bottomBarNavItems = sections.first().items.take(maxNavigationBarItems).filter { it.inBottomBar }
 
             if (verticalBarArea != null) {
                 VerticalNavigationBar(
@@ -383,14 +379,18 @@ private fun BarWithDrawerLayout(
                             .testTag(NavigationBarSemantics.TAG),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        bottomBarItems.forEach { item ->
-                            // An item without a label takes a fixed narrow slot, and the items with a label
-                            // share the rest of the width equally, so their icons stay evenly spaced.
-                            val slot = if (item.showLabelInBar) Modifier.weight(1f) else Modifier.width(IconOnlyItemWidth)
-                            Row(modifier = slot.fillMaxHeight()) {
-                                NavigationBarItem(item)
+                        // Menu and the items take fixed slots, and the player takes the width between them.
+                        BarItemSlot(menuItem)
+                        Box(
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            when {
+                                bottomBarCenter != null -> bottomBarCenter()
+                                trailingItem != null -> Row(Modifier.fillMaxSize()) { NavigationBarItem(trailingItem) }
                             }
                         }
+                        bottomBarNavItems.forEach { BarItemSlot(it) }
                     }
                 }
             }
@@ -678,21 +678,28 @@ private fun RowScope.NavigationBarItem(item: NavigationItem) {
         onClick = item.onClick,
         icon = {
             Box {
-                Icon(
-                    item.icon,
-                    contentDescription = null,
-                    modifier = if (item.showLabelInBar) Modifier else Modifier.size(IconOnlyIconSize),
-                )
+                Icon(item.icon, contentDescription = null)
                 item.badgeColor?.let { StatusBadge(it) }
             }
         },
-        // An item without a label gets a bigger icon, centered in the height of the bar.
-        label = if (item.showLabelInBar) {
-            { BarLabel(item) }
-        } else {
-            null
-        },
+        label = { BarLabel(item) },
     )
+}
+
+/**
+ * A fixed slot of the bottom bar. It is as wide as the selection pill (64 dp) plus one 4 dp rim on each side,
+ * so a selected item's pill ends where the player card above it ends, inside the dock.
+ */
+@Composable
+private fun RowScope.BarItemSlot(item: NavigationItem) {
+    Row(
+        modifier = Modifier
+            .width(BarItemSlotWidth)
+            .fillMaxHeight()
+            .padding(horizontal = BarItemSlotInset),
+    ) {
+        NavigationBarItem(item)
+    }
 }
 
 @Composable
@@ -709,8 +716,8 @@ private fun BarLabel(item: NavigationItem) {
     }
 }
 
-// As wide as the M3 selection pill (64 dp), so a selected Search is not cut off by the rounded card.
-private val IconOnlyItemWidth = 64.dp
+private val BarItemSlotInset = 4.dp
+private val BarItemSlotWidth = 64.dp + BarItemSlotInset * 2
 
 private val BottomInsetOverlap = 12.dp
 
@@ -719,7 +726,6 @@ private val BottomInsetOverlap = 12.dp
 private val BarSideMargin = 4.dp
 private val BarBottomMinMargin = 8.dp
 
-private val IconOnlyIconSize = 28.dp
 
 // Each label keeps this space to its slot edges, so two labels are always at least twice this apart.
 private val LabelSidePadding = 4.dp
@@ -757,8 +763,8 @@ data class NavigationItem(
     /** Colour of the status dot on the icon, or null for no dot. Shown in the bottom bar only. */
     val badgeColor: Color? = null,
     val marqueeLabel: Boolean = false,
-    /** False shows the icon only in the bottom bar, in a narrow slot. The [label] still names the item. */
-    val showLabelInBar: Boolean = true,
+    /** False leaves the item out of the bottom bar. It stays in the menu, the rail and the vertical bar. */
+    val inBottomBar: Boolean = true,
     val enabled: Boolean = true,
     val editable: Boolean = false,
     val id: String = label,

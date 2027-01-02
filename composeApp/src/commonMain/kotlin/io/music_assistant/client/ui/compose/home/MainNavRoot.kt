@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.rememberDrawerState
@@ -88,6 +89,7 @@ import io.music_assistant.client.ui.compose.common.items.rememberProviderMenuAct
 import io.music_assistant.client.ui.compose.common.providers.providerIconFetcher
 import io.music_assistant.client.ui.compose.common.viewmodel.ActionsViewModel
 import io.music_assistant.client.ui.compose.home.players.DspSettingsViewModel
+import io.music_assistant.client.ui.compose.home.players.PlayerSelectionButton
 import io.music_assistant.client.ui.compose.home.players.PlayerSheetStart
 import io.music_assistant.client.ui.compose.home.players.PlayersPager
 import io.music_assistant.client.ui.compose.home.players.QueueDjViewModel
@@ -492,6 +494,22 @@ fun MainNavigationRoot(
             }
         }
 
+        // The bottom bar shows the player chip of the expanded player, without the group section, in the
+        // colours of the bar instead of the colours of the artwork.
+        val chipState = playersState as? HomeScreenViewModel.PlayersState.Data
+        val playerChip: (@Composable () -> Unit)? = chipState?.selectedPlayer?.let { selectedPlayer ->
+            @Composable {
+                val barContent = MaterialTheme.colorScheme.onSurfaceVariant
+                PlayerSelectionButton(
+                    player = selectedPlayer,
+                    controlTint = barContent,
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = barContent),
+                    sendSpinState = chipState.sendspinState,
+                    onSelectPlayer = { playerSheet = PlayerSheetStart.Players },
+                )
+            }
+        }
+
         val playingPlayer = (playersState as? HomeScreenViewModel.PlayersState.Data)?.selectedPlayer
             ?.takeIf { it.player.currentMedia != null }
         val chapterProgressEnabled by homeScreenViewModel.chapterProgressEnabled.collectAsStateWithLifecycle()
@@ -521,6 +539,7 @@ fun MainNavigationRoot(
             sections = navigationItems,
             // The full player has its own transport and player chip, so the bar keeps to navigation.
             trailingItem = playSelectionItem.takeUnless { playerExpanded },
+            bottomBarCenter = playerChip.takeUnless { playerExpanded },
             playbackItems = if (playerExpanded) emptyList() else playbackItems,
             showNavigation = !playerExpanded,
             drawerState = drawerState,
@@ -679,13 +698,13 @@ private fun navigationItems(
                 icon = Icons.Default.Explore,
                 label = stringResource(Res.string.nav_discover),
                 screenState = homeScreenState.value,
-            ),
+            ).copy(inBottomBar = false),
             multiBackStack.createNavigationItem(
                 backStack = 1,
                 icon = Icons.Default.Search,
                 label = stringResource(Res.string.nav_search),
                 screenState = searchScreenState.value,
-            ).copy(showLabelInBar = false),
+            ),
         ) + browse,
     )
 
