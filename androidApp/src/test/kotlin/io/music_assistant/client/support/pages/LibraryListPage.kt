@@ -16,7 +16,7 @@ import musicassistantclient.composeapp.generated.resources.nav_discover
 import musicassistantclient.composeapp.generated.resources.search_query_label
 
 class LibraryListPage(type: String, composeTestRule: ComposeTestRule) :
-    ItemListPage(type, Res.string.nav_discover.get(), composeTestRule) {
+    ItemListPage(type, composeTestRule) {
     fun clickOnMedia(item: ServerMediaItem): ItemPage {
         return clickOnMedia(
             item,

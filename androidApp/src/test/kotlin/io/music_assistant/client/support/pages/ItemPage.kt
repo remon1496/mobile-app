@@ -42,8 +42,6 @@ import musicassistantclient.composeapp.generated.resources.item_tab_versions
 import musicassistantclient.composeapp.generated.resources.media_type_albums
 import musicassistantclient.composeapp.generated.resources.media_type_episodes
 import musicassistantclient.composeapp.generated.resources.media_type_tracks
-import musicassistantclient.composeapp.generated.resources.nav_discover
-import musicassistantclient.composeapp.generated.resources.nav_search
 
 class ItemPage(
     private val name: String,
@@ -66,13 +64,8 @@ class ItemPage(
         composeTestRule.onNode(hasTextExactly(name)).assertIsDisplayed()
         composeTestRule.onNodeWithText(Res.string.action_play.get()).assertIsDisplayed()
             .assertHasClickAction()
-        assertNavBar(
-            items = listOf(
-                Res.string.nav_discover.get(),
-                Res.string.nav_search.get(),
-            ),
-            selected = navigationItem,
-        )
+        // A page opened from Search is not the Search page, so Search is not active there.
+        assertNavBar(searchSelected = false)
 
         when (type) {
             MediaType.ARTIST -> Unit
@@ -173,7 +166,7 @@ class ItemPage(
         composeTestRule
             .onNodeWithContentDescription(Res.string.cd_view_all.get(row))
             .performClick()
-        return ItemListPage(row, navigationItem, composeTestRule).assertOnPage()
+        return ItemListPage(row, composeTestRule).assertOnPage()
     }
 
     fun assertRowShown(row: String, shown: Boolean): ItemPage {

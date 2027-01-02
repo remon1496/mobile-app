@@ -1,6 +1,7 @@
 package io.music_assistant.client.support.pages
 
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
@@ -94,16 +95,17 @@ fun ComposePage.clickItemNavigationOption(
     return ItemPage(target.name, type, navigationItem, composeTestRule).assertOnPage()
 }
 
-fun ComposePage.assertNavBar(items: List<String>, selected: String?) {
-    items.forEach {
-        if (it == selected) {
-            composeTestRule
-                .onNode(withinTag(NavigationBarSemantics.TAG).and(isTab(it))).assertIsSelected()
-        } else {
-            composeTestRule
-                .onNode(withinTag(NavigationBarSemantics.TAG).and(isTab(it))).assertIsNotSelected()
-        }
-    }
+/**
+ * The bottom bar holds Menu, the player and Search. Discover lives in the menu only, and Search is active only
+ * while the Search page is on top, not on a page opened from it.
+ */
+fun ComposePage.assertNavBar(searchSelected: Boolean) {
+    val menu = composeTestRule.onNode(withinTag(NavigationBarSemantics.TAG).and(isTab(Res.string.nav_menu.get())))
+    menu.assertIsNotSelected()
+    val search = composeTestRule.onNode(withinTag(NavigationBarSemantics.TAG).and(isTab(Res.string.nav_search.get())))
+    if (searchSelected) search.assertIsSelected() else search.assertIsNotSelected()
+    composeTestRule.onNode(withinTag(NavigationBarSemantics.TAG).and(isTab(Res.string.nav_discover.get())))
+        .assertDoesNotExist()
 }
 
 fun ComposePage.clickNavBarItem(item: String) {
@@ -123,8 +125,10 @@ fun <T : Page> ComposePage.clickSearch(destination: T): T {
     return destination.assertOnPage()
 }
 
+/** Discover is in the menu only, so the way home goes through the menu. */
 fun <T : Page> ComposePage.clickHome(destination: T): T {
-    clickNavBarItem(Res.string.nav_discover.get())
+    openNavDrawer()
+    clickNavDrawerItem(Res.string.nav_discover.get())
     return destination.assertOnPage()
 }
 

@@ -39,6 +39,7 @@ import io.music_assistant.client.ui.utils.FoldRegion
 import io.music_assistant.client.ui.utils.VerticalBarArea
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.action_pause
+import musicassistantclient.composeapp.generated.resources.cd_current_player
 import musicassistantclient.composeapp.generated.resources.cd_more
 import musicassistantclient.composeapp.generated.resources.nav_menu
 import musicassistantclient.composeapp.generated.resources.nav_search
@@ -165,8 +166,10 @@ class DeviceChromeTest {
         )
         launchLoggedInApp(composeTestRule, serviceClient) { deviceChrome }
 
-        // The bottom bar keeps the plain name. The count is on the group button of the collapsed player.
-        val nameInBar = withinTag(NavigationBarSemantics.TAG).and(hasText(PLAYER_NAME))
+        // The bottom bar shows the player chip, which names the player without a count. The count is on the
+        // group button of the collapsed player.
+        val nameInBar = withinTag(NavigationBarSemantics.TAG)
+            .and(hasContentDescription(Res.string.cd_current_player.get(PLAYER_NAME)))
         composeTestRule.waitUntil("the selected player appears in bottom navigation") {
             composeTestRule.onNode(nameInBar, useUnmergedTree = true).isDisplayed()
         }

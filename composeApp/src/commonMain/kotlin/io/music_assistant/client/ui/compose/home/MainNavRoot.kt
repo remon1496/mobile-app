@@ -307,7 +307,9 @@ fun MainNavigationRoot(
 
     // True until the search input handles its initial focus, once for each visit to the Search page. It is
     // held here because a rotation can swap the navigation layout, which composes the screen again.
-    val searchOnTop = backStacks[multiBackStack.currentBackStack].lastOrNull() == MainNav.Search
+    // The screen on top of the visible back stack. The menu highlights its entry, and Search is active only here.
+    val topScreen = backStacks[multiBackStack.currentBackStack].lastOrNull()
+    val searchOnTop = topScreen == MainNav.Search
     val searchAutoFocus = rememberSaveable(searchOnTop) { mutableStateOf(true) }
 
     val viewingRemote = data?.selectedPlayer?.isLocal == false
@@ -451,6 +453,7 @@ fun MainNavigationRoot(
         }
         val navigationItems = navigationItems(
             multiBackStack = multiBackStack,
+            topScreen = topScreen,
             homeScreenState = homeScreenState,
             searchScreenState = searchScreenState,
             categories = libraryCategories.categories,
@@ -668,6 +671,7 @@ private const val REMOTE_VOLUME_OVERLAY_MS = 1500L
 @Composable
 private fun navigationItems(
     multiBackStack: MultiBackStack<NavKey>,
+    topScreen: NavKey?,
     homeScreenState: MutableState<HomeScreenState?>,
     searchScreenState: MutableState<SearchScreenState?>,
     categories: List<LibraryCategoriesViewModel.CategoryState>,
@@ -676,7 +680,7 @@ private fun navigationItems(
 ): List<Section> {
     val categoryItems = categories.map {
         NavigationItem(
-            selected = false,
+            selected = topScreen.showsCategory(it.libraryCategory),
             onClick = { goToLibraryCategory(it.libraryCategory) },
             icon = it.libraryCategory.icon(),
             label = stringResource(it.libraryCategory.stringResource()),
@@ -698,13 +702,13 @@ private fun navigationItems(
                 icon = Icons.Default.Explore,
                 label = stringResource(Res.string.nav_discover),
                 screenState = homeScreenState.value,
-            ).copy(inBottomBar = false),
+            ).copy(selected = topScreen == MainNav.Landing, inBottomBar = false),
             multiBackStack.createNavigationItem(
                 backStack = 1,
                 icon = Icons.Default.Search,
                 label = stringResource(Res.string.nav_search),
                 screenState = searchScreenState.value,
-            ),
+            ).copy(selected = topScreen == MainNav.Search),
         ) + browse,
     )
 
@@ -1023,6 +1027,17 @@ private fun <S : ScreenState> rememberPublishedScreenState(
         onDispose { holder.value = null }
     }
     return screenState
+}
+
+/**
+ * True when this screen is the list of [category], so the menu highlights that entry. A page opened from the
+ * list (an album, a Browse sub folder) highlights nothing, except Browse, whose levels are all Browse.
+ */
+private fun NavKey?.showsCategory(category: LibraryCategory): Boolean = when (this) {
+    is MainNav.LibraryList -> category.mediaType == mediaType
+    is MainNav.Browse -> category == LibraryCategory.BROWSE
+    MainNav.AiRadio -> category == LibraryCategory.AI_RADIO
+    else -> false
 }
 
 private sealed interface MainNav : NavKey {

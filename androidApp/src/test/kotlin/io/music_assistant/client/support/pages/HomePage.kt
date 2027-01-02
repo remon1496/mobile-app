@@ -21,7 +21,6 @@ import musicassistantclient.composeapp.generated.resources.discover_edit_rows
 import musicassistantclient.composeapp.generated.resources.discover_save_rows
 import musicassistantclient.composeapp.generated.resources.library_error
 import musicassistantclient.composeapp.generated.resources.nav_discover
-import musicassistantclient.composeapp.generated.resources.nav_search
 
 class HomePage(composeTestRule: ComposeTestRule) : ComposePage(composeTestRule) {
     override fun assert() {
@@ -29,13 +28,7 @@ class HomePage(composeTestRule: ComposeTestRule) : ComposePage(composeTestRule) 
             .onNode(hasTestTag(ScreenSemantics.TITLE_TAG).and(hasText(Res.string.nav_discover.get())))
             .assertIsDisplayed()
 
-        assertNavBar(
-            items = listOf(
-                Res.string.nav_discover.get(),
-                Res.string.nav_search.get(),
-            ),
-            selected = Res.string.nav_discover.get(),
-        )
+        assertNavBar(searchSelected = false)
     }
 
     fun clickOnMedia(item: ServerMediaItem, withinTag: String? = null): ItemPage {

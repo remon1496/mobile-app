@@ -8,12 +8,11 @@ On a phone, the bottom bar has these buttons, from left to right:
 
 | Button | Description |
 |---|---|
-| **Menu** (icon only) | Opens the side menu. |
-| **Discover** | Opens the [Discover](home.md) page. |
-| Selected player | Shows the name of the selected player. Tap it to select a different player. A name that is too long ends with "…" and scrolls from time to time to show the rest. |
-| **Search** (icon only) | Opens the [Search](global-search.md) page. |
+| **Menu** | Opens the side menu. |
+| Selected player | Shows the name of the selected player. Tap it to select a different player. |
+| **Search** | Opens the [Search](global-search.md) page. It shows as active only while the Search page is open. |
 
-Tap **Discover** or **Search** again to go back to the top of that page.
+Tap **Search** again to go back to the top of the Search page. **Discover** is in the side menu.
 
 ## The side menu
 
@@ -25,7 +24,7 @@ The side menu has three sections:
 | **Library** | One entry for each library category: **Artists**, **Albums**, **Tracks**, **Playlists**, **Audiobooks**, **Podcasts**, **Radio**, **Genres** and **AI Radio**. |
 | **System** | **Party** and **Settings**. |
 
-Tap an entry to open its page. For more information, see [Library](library.md).
+Tap an entry to open its page. The entry of the open page is highlighted. For more information, see [Library](library.md).
 
 Some entries show only if the server has the related plugin:
 
